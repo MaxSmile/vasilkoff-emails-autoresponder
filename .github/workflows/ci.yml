@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        workspace: [functions, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
+      - run: npm ci
+        working-directory: ${{ matrix.workspace }}
+      - run: npm run lint
+        working-directory: ${{ matrix.workspace }}
+      - run: npm run format:check
+        working-directory: ${{ matrix.workspace }}
+      - run: npm run typecheck
+        working-directory: ${{ matrix.workspace }}
+      - run: npm test
+        working-directory: ${{ matrix.workspace }}
+      - run: npm run build
+        working-directory: ${{ matrix.workspace }}
+

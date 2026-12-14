@@ -1,0 +1,10 @@
+node_modules/
+dist/
+/functions/lib/
+.firebase/
+*.log
+.env
+.env.*
+!.env.example
+functions/.runtimeconfig.json
+
