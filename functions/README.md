@@ -13,7 +13,8 @@ Firebase Functions v2 Node 22 + strict TypeScript implementation for the delayed
 
 ## Safety
 - Defaults are disabled (`enabled:false`, `autoSend:false`)
-- CI/local without `ENABLE_EXTERNAL_APIS=true` fails closed for Gmail/Gemini/key operations
+- Processor Gmail credentials are bound only to the scheduled function; the Gemini key is accessed dynamically from Secret Manager and is never deployment-bound
+- Tests use injected adapters and never call Gmail, Gemini, or Secret Manager
 - No raw key bytes returned from key admin operations
 
 ## Commands

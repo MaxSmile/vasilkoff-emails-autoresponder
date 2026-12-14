@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut, type User,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  type User,
 } from 'firebase/auth';
 import { auth, firebaseConfigured, googleProvider } from '../lib/firebase';
 
@@ -18,18 +21,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => onAuthStateChanged(auth, (next) => {
-    setUser(next);
-    setLoading(false);
-  }), []);
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (next) => {
+        setUser(next);
+        setLoading(false);
+      }),
+    [],
+  );
 
-  const value = useMemo<AuthValue>(() => ({
-    user,
-    loading,
-    configured: firebaseConfigured,
-    signIn: async () => { await signInWithPopup(auth, googleProvider); },
-    signOut: async () => { await firebaseSignOut(auth); },
-  }), [user, loading]);
+  const value = useMemo<AuthValue>(
+    () => ({
+      user,
+      loading,
+      configured: firebaseConfigured,
+      signIn: async () => {
+        await signInWithPopup(auth, googleProvider);
+      },
+      signOut: async () => {
+        await firebaseSignOut(auth);
+      },
+    }),
+    [user, loading],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

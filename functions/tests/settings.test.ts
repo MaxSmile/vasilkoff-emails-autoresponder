@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/config';
-import { globalSettingsSchema } from '../src/schemas';
+import { adminSettingsUpdateSchema, globalSettingsSchema } from '../src/schemas';
 
 describe('global settings defaults', () => {
   it('match specification defaults exactly', () => {
@@ -21,7 +21,18 @@ describe('global settings defaults', () => {
       maxDailyModelCalls: 96,
       dailySummary: false,
       availabilityMessage: '',
-      activationAt: null
+      activationAt: null,
     });
+  });
+
+  it('requires explicit confirmation for activation and live sending', () => {
+    expect(adminSettingsUpdateSchema.safeParse({ enabled: true }).success).toBe(false);
+    expect(adminSettingsUpdateSchema.safeParse({ autoSend: true }).success).toBe(false);
+    expect(
+      adminSettingsUpdateSchema.safeParse({
+        autoSend: true,
+        confirmation: 'CONFIRM_SETTINGS_CHANGE',
+      }).success,
+    ).toBe(true);
   });
 });

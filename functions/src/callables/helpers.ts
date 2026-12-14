@@ -2,7 +2,10 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import { z } from 'zod';
 import { APP_REGION } from '../config';
 
-export const callable = <I, O>(schema: z.ZodType<I>, handler: (request: CallableRequest<I>) => Promise<O>) =>
+export const callable = <I, O>(
+  schema: z.ZodType<I>,
+  handler: (request: CallableRequest<I>) => Promise<O>,
+) =>
   onCall({ region: APP_REGION }, async (request) => {
     try {
       const parsed = schema.parse(request.data);

@@ -20,6 +20,8 @@ export function useAsyncResource<T>(loader: () => Promise<T>) {
     }
   }, []);
 
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
   return { data, setData, loading, error, reload };
 }

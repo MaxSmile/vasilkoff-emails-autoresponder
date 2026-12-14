@@ -8,7 +8,6 @@ export class SecretManagerKeyManager implements KeyManager {
   constructor(
     private readonly projectId: string,
     private readonly secretName: string,
-    private readonly model: string
   ) {}
 
   private secretPath(): string {
@@ -17,7 +16,7 @@ export class SecretManagerKeyManager implements KeyManager {
 
   async getGeminiApiKey(): Promise<string> {
     const [version] = await this.client.accessSecretVersion({
-      name: `${this.secretPath()}/versions/latest`
+      name: `${this.secretPath()}/versions/latest`,
     });
     const data = version.payload?.data?.toString('utf8') ?? '';
     if (!data) {
@@ -26,11 +25,11 @@ export class SecretManagerKeyManager implements KeyManager {
     return data;
   }
 
-  async rotateGeminiApiKey(candidate: string): Promise<{ version: string }> {
-    await this.testGeminiApiKey(candidate);
+  async rotateGeminiApiKey(candidate: string, model: string): Promise<{ version: string }> {
+    await this.testGeminiApiKey(candidate, model);
     const [version] = await this.client.addSecretVersion({
       parent: this.secretPath(),
-      payload: { data: Buffer.from(candidate, 'utf8') }
+      payload: { data: Buffer.from(candidate, 'utf8') },
     });
     return { version: version.name ?? '' };
   }
@@ -44,16 +43,19 @@ export class SecretManagerKeyManager implements KeyManager {
     }
   }
 
-  async testGeminiApiKey(candidate: string): Promise<{ ok: boolean; model: string }> {
-    const ai = new GoogleGenAI({ apiKey: candidate });
+  async testGeminiApiKey(
+    candidate: string,
+    model: string,
+  ): Promise<{ ok: boolean; model: string }> {
+    const ai = new GoogleGenAI({ apiKey: candidate, httpOptions: { timeout: 10_000 } });
     const result = await ai.models.generateContent({
-      model: this.model,
+      model,
       contents: 'Return JSON {"ok":true} and nothing else.',
-      config: { temperature: 0, maxOutputTokens: 16 }
+      config: { temperature: 0, maxOutputTokens: 16 },
     });
     if (!result.text) {
       throw new Error('gemini-test-failed-empty');
     }
-    return { ok: true, model: this.model };
+    return { ok: true, model };
   }
 }

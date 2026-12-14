@@ -6,11 +6,20 @@ const deny = (): never => {
 };
 
 export class FailClosedGmailGateway implements GmailGateway {
-  async discoverInboxCandidates(_cursor: DiscoveryCursor, _limit: number, _activationAt: string) {
+  async discoverInboxCandidates(
+    _cursor: DiscoveryCursor,
+    _limit: number,
+    _activationAt: string,
+    _replyDelayHours: number,
+  ) {
     return deny();
   }
 
   async getThread(_threadId: string): Promise<GmailThread | null> {
+    return deny();
+  }
+
+  async listDraftThreadIds(): Promise<Set<string>> {
     return deny();
   }
 

@@ -3,26 +3,67 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply m-0 bg-slate-50 text-slate-900 antialiased; }
-  * { @apply border-slate-200; }
-  button, input, select, textarea { font: inherit; }
+  body {
+    @apply m-0 bg-slate-50 text-slate-900 antialiased;
+  }
+  * {
+    @apply border-slate-200;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 @layer components {
-  .panel { @apply rounded-2xl border bg-white shadow-panel; }
-  .field { @apply w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100; }
-  .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700; }
-  .btn-secondary { @apply btn border bg-white text-slate-700 hover:bg-slate-50; }
-  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .prose-admin { @apply text-sm leading-6 text-slate-700; }
-  .prose-admin h1 { @apply mb-3 mt-5 text-2xl font-bold text-slate-900; }
-  .prose-admin h2 { @apply mb-2 mt-4 text-xl font-bold text-slate-900; }
-  .prose-admin p { @apply my-2; }
-  .prose-admin ul { @apply my-2 list-disc pl-5; }
-  .prose-admin ol { @apply my-2 list-decimal pl-5; }
-  .prose-admin a { @apply text-indigo-600 underline; }
-  .prose-admin code { @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-xs; }
-  .prose-admin pre { @apply overflow-auto rounded-lg bg-slate-950 p-3 text-slate-100; }
+  .panel {
+    @apply rounded-2xl border bg-white shadow-panel;
+  }
+  .field {
+    @apply w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-indigo-600 text-white hover:bg-indigo-700;
+  }
+  .btn-secondary {
+    @apply btn border bg-white text-slate-700 hover:bg-slate-50;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .prose-admin {
+    @apply text-sm leading-6 text-slate-700;
+  }
+  .prose-admin h1 {
+    @apply mb-3 mt-5 text-2xl font-bold text-slate-900;
+  }
+  .prose-admin h2 {
+    @apply mb-2 mt-4 text-xl font-bold text-slate-900;
+  }
+  .prose-admin p {
+    @apply my-2;
+  }
+  .prose-admin ul {
+    @apply my-2 list-disc pl-5;
+  }
+  .prose-admin ol {
+    @apply my-2 list-decimal pl-5;
+  }
+  .prose-admin a {
+    @apply text-indigo-600 underline;
+  }
+  .prose-admin code {
+    @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-xs;
+  }
+  .prose-admin pre {
+    @apply overflow-auto rounded-lg bg-slate-950 p-3 text-slate-100;
+  }
 }

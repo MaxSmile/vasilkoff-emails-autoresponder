@@ -1,4 +1,13 @@
-import type { ActivityEvent, ClaimRecord, DiscoveryCursor, GlobalSettings, KnowledgeVersion, Lease, Profile } from '../types';
+import type {
+  AiConfig,
+  ActivityEvent,
+  ClaimRecord,
+  DiscoveryCursor,
+  GlobalSettings,
+  KnowledgeVersion,
+  Lease,
+  Profile,
+} from '../types';
 
 export interface EventQuery {
   limit: number;
@@ -17,6 +26,13 @@ export interface EventPage {
 export interface StateRepository {
   getSettings(): Promise<GlobalSettings>;
   updateSettings(patch: Partial<GlobalSettings>, actorUid: string): Promise<GlobalSettings>;
+  getAiConfig(): Promise<AiConfig>;
+  updateAiConfig(config: AiConfig, actorUid: string): Promise<AiConfig>;
+  appendAudit(
+    type: string,
+    actorUid: string,
+    metadata: Record<string, string | number | boolean | null>,
+  ): Promise<void>;
 
   acquireLease(owner: string, ttlMs: number, now: Date): Promise<Lease | null>;
   checkLease(lease: Lease, now: Date): Promise<boolean>;
@@ -25,7 +41,12 @@ export interface StateRepository {
   getScanCursor(): Promise<DiscoveryCursor>;
   saveScanCursor(cursor: DiscoveryCursor): Promise<void>;
 
-  claimMessage(messageId: string, threadId: string, profileId: string, now: Date): Promise<ClaimRecord | null>;
+  claimMessage(
+    messageId: string,
+    threadId: string,
+    profileId: string,
+    now: Date,
+  ): Promise<ClaimRecord | null>;
   getClaim(messageId: string): Promise<ClaimRecord | null>;
   saveClaim(claim: ClaimRecord): Promise<void>;
 
@@ -33,9 +54,15 @@ export interface StateRepository {
   incrementThreadAutoReplies(threadId: string, now: Date): Promise<void>;
 
   reserveDailyBudget(dayKey: string, maxDaily: number): Promise<boolean>;
+  recordTokenUsage(dayKey: string, inputTokens: number, outputTokens: number): Promise<void>;
 
   appendActivity(event: ActivityEvent): Promise<void>;
   queryEvents(query: EventQuery): Promise<EventPage>;
+  getSchedulerStatus(): Promise<{ lastStartedAt: string | null; lastCompletedAt: string | null }>;
+  getActivityCounts(): Promise<Record<string, number>>;
+  getUsageByDay(
+    limit: number,
+  ): Promise<Array<{ day: string; modelCalls: number; inputTokens: number; outputTokens: number }>>;
 
   listProfiles(): Promise<Profile[]>;
   upsertProfile(profile: Profile, actorUid: string): Promise<Profile>;
@@ -55,8 +82,17 @@ export interface StateRepository {
     createdAt: string;
   }): Promise<string>;
   listFollowups(limit: number): Promise<Array<Record<string, unknown>>>;
-  resolveFollowup(followupId: string, resolution: 'resolved' | 'dismissed', note: string, actorUid: string): Promise<void>;
+  resolveFollowup(
+    followupId: string,
+    resolution: 'resolved' | 'dismissed',
+    note: string,
+    actorUid: string,
+  ): Promise<void>;
 
   startSchedulerRun(runId: string, nowIso: string): Promise<void>;
-  finishSchedulerRun(runId: string, summary: Record<string, unknown>, nowIso: string): Promise<void>;
+  finishSchedulerRun(
+    runId: string,
+    summary: Record<string, unknown>,
+    nowIso: string,
+  ): Promise<void>;
 }

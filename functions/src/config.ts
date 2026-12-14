@@ -1,5 +1,5 @@
 import { globalSettingsSchema } from './schemas';
-import type { GlobalSettings } from './types';
+import type { AiConfig, GlobalSettings } from './types';
 
 export const APP_REGION = 'australia-southeast1';
 export const PROCESSOR_SCHEDULE = '*/15 * * * *';
@@ -21,19 +21,21 @@ export const DEFAULT_SETTINGS: GlobalSettings = globalSettingsSchema.parse({
   maxDailyModelCalls: 96,
   dailySummary: false,
   availabilityMessage: '',
-  activationAt: null
+  activationAt: null,
 });
 
+export const DEFAULT_AI_CONFIG: AiConfig = {
+  provider: 'gemini',
+  model: 'gemini-2.0-flash',
+  updatedAt: '2025-01-01T00:00:00.000Z',
+};
+
 export interface RuntimeFlags {
-  externalApisEnabled: boolean;
   gmailUserId: string;
-  geminiModel: string;
   geminiSecretName: string;
 }
 
 export const readRuntimeFlags = (): RuntimeFlags => ({
-  externalApisEnabled: process.env.ENABLE_EXTERNAL_APIS === 'true',
   gmailUserId: process.env.GMAIL_USER_ID ?? 'me',
-  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.0-flash',
-  geminiSecretName: process.env.GEMINI_SECRET_NAME ?? 'GEMINI_API_KEY'
+  geminiSecretName: process.env.GEMINI_SECRET_NAME ?? 'GEMINI_API_KEY',
 });

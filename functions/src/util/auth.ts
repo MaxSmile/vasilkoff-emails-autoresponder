@@ -9,7 +9,10 @@ export const assertAuthenticated = <T>(request: CallableRequest<T>): string => {
   return uid;
 };
 
-export const assertAdmin = async <T>(request: CallableRequest<T>, state: FirestoreStateRepository): Promise<string> => {
+export const assertAdmin = async <T>(
+  request: CallableRequest<T>,
+  state: FirestoreStateRepository,
+): Promise<string> => {
   const uid = assertAuthenticated(request);
   const allowed = await state.isAdmin(uid);
   if (!allowed) {

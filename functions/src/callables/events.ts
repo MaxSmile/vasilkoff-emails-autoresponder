@@ -11,6 +11,6 @@ export const adminEventsList = callable(eventQuerySchema, async (request) => {
     status: request.data.status ?? null,
     profileId: request.data.profileId ?? null,
     fromIso: request.data.fromIso ?? null,
-    toIso: request.data.toIso ?? null
+    toIso: request.data.toIso ?? null,
   });
 });

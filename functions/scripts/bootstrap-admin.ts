@@ -20,7 +20,7 @@ const main = async (): Promise<void> => {
     uid,
     role: 'admin',
     createdAt: new Date().toISOString(),
-    createdBy: 'bootstrap-script'
+    createdBy: 'bootstrap-script',
   });
 
   console.log(`Admin bootstrap complete for uid=${uid}`);

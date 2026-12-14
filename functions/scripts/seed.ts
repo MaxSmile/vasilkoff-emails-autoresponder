@@ -5,33 +5,49 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { DEFAULT_SETTINGS } from '../src/config';
 
 const main = async (): Promise<void> => {
+  const force = process.argv.includes('--force');
   if (getApps().length === 0) {
     initializeApp();
   }
 
   const db = getFirestore();
   const now = new Date().toISOString();
-  await db.collection('settings').doc('global').set(DEFAULT_SETTINGS, { merge: true });
+  const settingsRef = db.collection('settings').doc('global');
+  if (!(await settingsRef.get()).exists || force) {
+    await settingsRef.set(DEFAULT_SETTINGS, { merge: false });
+  }
 
   const profiles = [
-    { id: 'personal', displayName: 'Personal', ownerAddress: 'owner@example.com' },
-    { id: 'vasilkoff', displayName: 'Vasilkoff', ownerAddress: 'contact@vasilkoff.com' },
-    { id: 'uaant', displayName: 'UAANT', ownerAddress: 'team@uaant.com' }
+    { id: 'personal', displayName: 'Personal' },
+    { id: 'vasilkoff', displayName: 'Vasilkoff' },
+    { id: 'voice-vpn', displayName: 'Voice VPN' },
+    { id: 'snapsign', displayName: 'SnapSign' },
+    { id: 'uaant', displayName: 'UAANT' },
   ];
 
   for (const profile of profiles) {
-    await db.collection('profiles').doc(profile.id).set(
-      {
-        enabled: false,
-        displayName: profile.displayName,
-        ownerAddress: profile.ownerAddress,
-        aliases: [profile.ownerAddress],
-        safeAutoSendTopics: [],
-        fixedDeferReply: null,
-        updatedAt: now
-      },
-      { merge: true }
-    );
+    const profileRef = db.collection('profiles').doc(profile.id);
+    if (!(await profileRef.get()).exists || force) {
+      await profileRef.set(
+        {
+          enabled: false,
+          displayName: profile.displayName,
+          ownerAddress: `${profile.id}@operator.invalid`,
+          aliases: [`${profile.id}@operator.invalid`],
+          recipientAliases: [],
+          signature: '',
+          approvedSenderAlias: null,
+          knowledgeVersion: null,
+          allowedTopics: [],
+          restrictedTopics: [],
+          availabilityOverride: null,
+          safeAutoSendTopics: [],
+          fixedDeferReply: null,
+          updatedAt: now,
+        },
+        { merge: false },
+      );
+    }
 
     const knowledgePath = resolve(process.cwd(), '..', 'knowledge', `${profile.id}.md`);
     let markdown = `# ${profile.displayName}\n\n[operator content required]`;
@@ -41,18 +57,25 @@ const main = async (): Promise<void> => {
       markdown = `# ${profile.displayName}\n\n[operator content required]`;
     }
 
+    const versions = db.collection('knowledge').doc(profile.id).collection('versions');
+    const existing = await versions.limit(1).get();
+    if (!existing.empty && !force) {
+      continue;
+    }
     const versionId = `seed-${Date.now()}`;
-    await db.collection('knowledge').doc(profile.id).collection('versions').doc(versionId).set({
+    await versions.doc(versionId).set({
       profileId: profile.id,
       versionId,
       markdown,
-      published: true,
+      published: false,
       createdAt: now,
-      publishedAt: now
+      publishedAt: null,
     });
   }
 
-  console.log('Seed complete: settings/profiles/knowledge prepared in disabled state');
+  console.log(
+    'Seed complete: five profiles and unpublished knowledge prepared in disabled state; use --force only when replacing reviewed data is intended',
+  );
 };
 
 main().catch((error) => {

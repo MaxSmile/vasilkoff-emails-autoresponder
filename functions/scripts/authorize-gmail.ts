@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
+import { spawnSync } from 'node:child_process';
 import { google } from 'googleapis';
 
 const main = async (): Promise<void> => {
@@ -22,7 +23,7 @@ const main = async (): Promise<void> => {
     scope: ['https://www.googleapis.com/auth/gmail.modify'],
     state,
     code_challenge_method: 'S256' as never,
-    code_challenge: challenge
+    code_challenge: challenge,
   });
 
   console.log('Open this URL in your browser:\n');
@@ -48,7 +49,7 @@ const main = async (): Promise<void> => {
         const token = await oauth2Client.getToken({
           code,
           codeVerifier: verifier,
-          redirect_uri: redirectUri
+          redirect_uri: redirectUri,
         });
 
         const refreshToken = token.tokens.refresh_token;
@@ -57,8 +58,28 @@ const main = async (): Promise<void> => {
         }
 
         res.end('Authorization complete. You can close this tab.');
-        console.log('\nRefresh token (copy once to Secret Manager):\n');
-        console.log(refreshToken);
+        const project = process.env.GCP_PROJECT_ID ?? 'vasilkoff-emails-autoresponder';
+        const stored = spawnSync(
+          'gcloud',
+          [
+            'secrets',
+            'versions',
+            'add',
+            'GMAIL_REFRESH_TOKEN',
+            '--project',
+            project,
+            '--data-file=-',
+          ],
+          { input: refreshToken, encoding: 'utf8' },
+        );
+        if (stored.status !== 0) {
+          throw new Error(
+            'Refresh token was obtained but could not be stored. It has not been printed.',
+          );
+        }
+        console.log(
+          '\nRefresh token stored as a new Secret Manager version; no token was printed.',
+        );
         server.close(() => resolvePromise());
       } catch (error) {
         res.statusCode = 500;

@@ -6,18 +6,28 @@ export interface ResolvedProfile {
   matchedAlias: string;
 }
 
-export const resolveProfile = (message: GmailMessageLite, profiles: Profile[]): { ok: true; value: ResolvedProfile } | { ok: false; reason: string } => {
+export const resolveProfile = (
+  message: GmailMessageLite,
+  profiles: Profile[],
+): { ok: true; value: ResolvedProfile } | { ok: false; reason: string } => {
+  const trustedDelivery = parseAddressList(message.headers['delivered-to']);
+  if (trustedDelivery.length === 0) {
+    return { ok: false, reason: 'trusted-delivery-metadata-missing' };
+  }
   const delivered = [
-    ...(parseAddressList(message.headers['delivered-to'])),
-    ...(parseAddressList(message.headers['x-original-to'])),
-    ...(parseAddressList(message.headers.to)),
-    ...(parseAddressList(message.headers.cc))
+    ...trustedDelivery,
+    ...parseAddressList(message.headers.to),
+    ...parseAddressList(message.headers.cc),
   ];
 
   const matches = profiles
     .filter((profile) => profile.enabled)
     .flatMap((profile) => {
-      const aliases = [...profile.aliases.map((x) => x.toLowerCase()), profile.ownerAddress.toLowerCase()];
+      const aliases = [
+        ...profile.aliases.map((x) => x.toLowerCase()),
+        ...(profile.recipientAliases ?? []).map((x) => x.toLowerCase()),
+        profile.ownerAddress.toLowerCase(),
+      ];
       const alias = aliases.find((candidate) => delivered.includes(candidate));
       return alias ? [{ profile, alias }] : [];
     });

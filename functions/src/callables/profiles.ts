@@ -18,17 +18,27 @@ export const adminProfilesUpsert = callable(profileSchema, async (request) => {
       displayName: request.data.displayName,
       ownerAddress: request.data.ownerAddress,
       aliases: request.data.aliases,
+      recipientAliases: request.data.recipientAliases ?? [],
+      signature: request.data.signature ?? '',
+      approvedSenderAlias: request.data.approvedSenderAlias ?? null,
+      knowledgeVersion: request.data.knowledgeVersion ?? null,
+      allowedTopics: request.data.allowedTopics ?? [],
+      restrictedTopics: request.data.restrictedTopics ?? [],
+      availabilityOverride: request.data.availabilityOverride ?? null,
       safeAutoSendTopics: request.data.safeAutoSendTopics ?? [],
       fixedDeferReply: request.data.fixedDeferReply ?? null,
-      updatedAt: request.data.updatedAt
+      updatedAt: request.data.updatedAt,
     },
-    uid
+    uid,
   );
   return { profile };
 });
 
-export const adminProfilesDelete = callable(z.object({ profileId: z.string().trim().min(1) }), async (request) => {
-  const uid = await assertAdmin(request, container.state);
-  await container.adminService.deleteProfile(request.data.profileId, uid);
-  return { ok: true };
-});
+export const adminProfilesDelete = callable(
+  z.object({ profileId: z.string().trim().min(1) }),
+  async (request) => {
+    const uid = await assertAdmin(request, container.state);
+    await container.adminService.deleteProfile(request.data.profileId, uid);
+    return { ok: true };
+  },
+);

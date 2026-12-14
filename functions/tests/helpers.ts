@@ -3,6 +3,7 @@ import type { GeminiGateway } from '../src/ports/geminiGateway';
 import type { DraftOrSendInput, GmailGateway } from '../src/ports/gmailGateway';
 import type { EventPage, EventQuery, StateRepository } from '../src/ports/stateRepository';
 import type {
+  AiConfig,
   ActivityEvent,
   ClaimRecord,
   DiscoveryCursor,
@@ -12,11 +13,16 @@ import type {
   GmailThread,
   KnowledgeVersion,
   Lease,
-  Profile
+  Profile,
 } from '../src/types';
 
 export class InMemoryState implements StateRepository {
   settings: GlobalSettings = { ...DEFAULT_SETTINGS };
+  aiConfig: AiConfig = {
+    provider: 'gemini',
+    model: 'gemini-2.0-flash',
+    updatedAt: '2025-01-01T00:00:00.000Z',
+  };
   lease: Lease | null = null;
   cursor: DiscoveryCursor = { pageToken: null, lastRescanAt: null };
   claims = new Map<string, ClaimRecord>();
@@ -34,16 +40,38 @@ export class InMemoryState implements StateRepository {
     this.settings = { ...this.settings, ...patch };
     return this.getSettings();
   }
+  async getAiConfig(): Promise<AiConfig> {
+    return { ...this.aiConfig };
+  }
+  async updateAiConfig(config: AiConfig): Promise<AiConfig> {
+    this.aiConfig = { ...config };
+    return { ...this.aiConfig };
+  }
+  async appendAudit(): Promise<void> {}
 
   async acquireLease(owner: string, ttlMs: number, now: Date): Promise<Lease | null> {
-    if (this.lease && Date.parse(this.lease.expiresAt) > now.getTime() && this.lease.owner !== owner) {
+    if (
+      this.lease &&
+      Date.parse(this.lease.expiresAt) > now.getTime() &&
+      this.lease.owner !== owner
+    ) {
       return null;
     }
-    this.lease = { key: 'global-email-processor', owner, token: (this.lease?.token ?? 0) + 1, expiresAt: new Date(now.getTime() + ttlMs).toISOString() };
+    this.lease = {
+      key: 'global-email-processor',
+      owner,
+      token: (this.lease?.token ?? 0) + 1,
+      expiresAt: new Date(now.getTime() + ttlMs).toISOString(),
+    };
     return this.lease;
   }
   async checkLease(lease: Lease, now: Date): Promise<boolean> {
-    return Boolean(this.lease && this.lease.owner === lease.owner && this.lease.token === lease.token && Date.parse(this.lease.expiresAt) > now.getTime());
+    return Boolean(
+      this.lease &&
+        this.lease.owner === lease.owner &&
+        this.lease.token === lease.token &&
+        Date.parse(this.lease.expiresAt) > now.getTime(),
+    );
   }
   async releaseLease(lease: Lease): Promise<void> {
     if (this.lease?.owner === lease.owner && this.lease.token === lease.token) {
@@ -58,7 +86,12 @@ export class InMemoryState implements StateRepository {
     this.cursor = { ...cursor };
   }
 
-  async claimMessage(messageId: string, threadId: string, profileId: string, now: Date): Promise<ClaimRecord | null> {
+  async claimMessage(
+    messageId: string,
+    threadId: string,
+    profileId: string,
+    now: Date,
+  ): Promise<ClaimRecord | null> {
     if (this.claims.has(messageId)) {
       return null;
     }
@@ -78,7 +111,7 @@ export class InMemoryState implements StateRepository {
       inputTokens: 0,
       outputTokens: 0,
       createdAt: now.toISOString(),
-      updatedAt: now.toISOString()
+      updatedAt: now.toISOString(),
     };
     this.claims.set(messageId, claim);
     return claim;
@@ -107,6 +140,7 @@ export class InMemoryState implements StateRepository {
     this.usage.set(dayKey, current + 1);
     return true;
   }
+  async recordTokenUsage(): Promise<void> {}
 
   async appendActivity(event: ActivityEvent): Promise<void> {
     this.activity.push(event);
@@ -114,6 +148,15 @@ export class InMemoryState implements StateRepository {
 
   async queryEvents(query: EventQuery): Promise<EventPage> {
     return { events: this.activity.slice(0, query.limit), nextCursor: null };
+  }
+  async getSchedulerStatus() {
+    return { lastStartedAt: null, lastCompletedAt: null };
+  }
+  async getActivityCounts(): Promise<Record<string, number>> {
+    return {};
+  }
+  async getUsageByDay() {
+    return [];
   }
 
   async listProfiles(): Promise<Profile[]> {
@@ -137,7 +180,10 @@ export class InMemoryState implements StateRepository {
   }
 
   async createKnowledgeVersion(version: KnowledgeVersion): Promise<KnowledgeVersion> {
-    this.knowledge.set(version.profileId, [...(this.knowledge.get(version.profileId) ?? []), version]);
+    this.knowledge.set(version.profileId, [
+      ...(this.knowledge.get(version.profileId) ?? []),
+      version,
+    ]);
     return version;
   }
 
@@ -145,12 +191,19 @@ export class InMemoryState implements StateRepository {
     const versions = (this.knowledge.get(profileId) ?? []).map((item) => ({
       ...item,
       published: item.versionId === versionId,
-      publishedAt: item.versionId === versionId ? new Date().toISOString() : null
+      publishedAt: item.versionId === versionId ? new Date().toISOString() : null,
     }));
     this.knowledge.set(profileId, versions);
   }
 
-  async createFollowup(input: { messageId: string; threadId: string; profileId: string; reason: string; status: 'open' | 'resolved' | 'dismissed'; createdAt: string }): Promise<string> {
+  async createFollowup(input: {
+    messageId: string;
+    threadId: string;
+    profileId: string;
+    reason: string;
+    status: 'open' | 'resolved' | 'dismissed';
+    createdAt: string;
+  }): Promise<string> {
     const id = `f-${this.followups.length + 1}`;
     this.followups.push({ id, ...input });
     return id;
@@ -160,8 +213,14 @@ export class InMemoryState implements StateRepository {
     return this.followups.slice(0, limit);
   }
 
-  async resolveFollowup(followupId: string, resolution: 'resolved' | 'dismissed', note: string): Promise<void> {
-    this.followups = this.followups.map((item) => (item.id === followupId ? { ...item, status: resolution, note } : item));
+  async resolveFollowup(
+    followupId: string,
+    resolution: 'resolved' | 'dismissed',
+    note: string,
+  ): Promise<void> {
+    this.followups = this.followups.map((item) =>
+      item.id === followupId ? { ...item, status: resolution, note } : item,
+    );
   }
 
   async startSchedulerRun(): Promise<void> {}
@@ -173,12 +232,21 @@ export class FakeGmail implements GmailGateway {
   threads = new Map<string, GmailThread>();
   drafts: DraftOrSendInput[] = [];
   sent: DraftOrSendInput[] = [];
+  draftThreadIds = new Set<string>();
 
-  async discoverInboxCandidates(cursor: DiscoveryCursor): Promise<{ candidates: DiscoveredCandidate[]; nextCursor: DiscoveryCursor }> {
+  async discoverInboxCandidates(
+    cursor: DiscoveryCursor,
+    _limit: number,
+    _activationAt: string,
+    _replyDelayHours: number,
+  ): Promise<{ candidates: DiscoveredCandidate[]; nextCursor: DiscoveryCursor }> {
     return { candidates: this.candidates, nextCursor: cursor };
   }
   async getThread(threadId: string): Promise<GmailThread | null> {
     return this.threads.get(threadId) ?? null;
+  }
+  async listDraftThreadIds(): Promise<Set<string>> {
+    return new Set(this.draftThreadIds);
   }
   async createDraft(input: DraftOrSendInput): Promise<{ draftId: string }> {
     this.drafts.push(input);
@@ -200,10 +268,13 @@ export class FakeGemini implements GeminiGateway {
     confidence: 0.99,
     reason: 'needs-human-review',
     reply: 'Thank you for your message. I will review this and share a detailed response soon.',
-    requiresFollowup: true
+    requiresFollowup: true,
   };
 
-  async generateDecision(): Promise<{ decision: GeminiDecision; usage: { inputTokens: number; outputTokens: number } }> {
+  async generateDecision(): Promise<{
+    decision: GeminiDecision;
+    usage: { inputTokens: number; outputTokens: number };
+  }> {
     return { decision: this.decision, usage: { inputTokens: 10, outputTokens: 20 } };
   }
 }

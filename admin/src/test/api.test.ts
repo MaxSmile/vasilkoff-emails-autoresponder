@@ -14,7 +14,12 @@ describe('callable client', () => {
   });
 
   it('turns permission failures into a useful error', async () => {
-    callable.mockRejectedValueOnce({ code: 'permission-denied', message: 'Firebase: Admin privileges required. (permission-denied)' });
-    await expect(call('adminOperation')).rejects.toThrow('Access denied. Admin privileges required.');
+    callable.mockRejectedValueOnce({
+      code: 'permission-denied',
+      message: 'Firebase: Admin privileges required. (permission-denied)',
+    });
+    await expect(call('adminOperation')).rejects.toThrow(
+      'Access denied. Admin privileges required.',
+    );
   });
 });

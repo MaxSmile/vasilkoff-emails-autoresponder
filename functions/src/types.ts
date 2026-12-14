@@ -32,12 +32,25 @@ export interface GlobalSettings {
   activationAt: string | null;
 }
 
+export interface AiConfig {
+  provider: 'gemini';
+  model: string;
+  updatedAt: string;
+}
+
 export interface Profile {
   id: string;
   enabled: boolean;
   displayName: string;
   ownerAddress: string;
   aliases: string[];
+  recipientAliases?: string[];
+  signature: string;
+  approvedSenderAlias: string | null;
+  knowledgeVersion: string | null;
+  allowedTopics: string[];
+  restrictedTopics: string[];
+  availabilityOverride: string | null;
   safeAutoSendTopics: string[];
   fixedDeferReply: string | null;
   updatedAt: string;

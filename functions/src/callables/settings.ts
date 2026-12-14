@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { updateSettingsSchema } from '../schemas';
+import { adminSettingsUpdateSchema } from '../schemas';
 import { container } from '../app/container';
 import { assertAdmin } from '../util/auth';
 import { callable } from './helpers';
@@ -9,7 +9,8 @@ export const adminSettingsGet = callable(z.object({}).passthrough(), async (requ
   return container.adminService.getSettings();
 });
 
-export const adminSettingsUpdate = callable(updateSettingsSchema, async (request) => {
+export const adminSettingsUpdate = callable(adminSettingsUpdateSchema, async (request) => {
   const uid = await assertAdmin(request, container.state);
-  return container.adminService.updateSettings(request.data, uid);
+  const { confirmation: _confirmation, ...settings } = request.data;
+  return container.adminService.updateSettings(settings, uid);
 });

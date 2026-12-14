@@ -7,6 +7,7 @@ export interface GeminiUsage {
 
 export interface GeminiGateway {
   generateDecision(input: {
+    model: string;
     messageText: string;
     profileName: string;
     knowledgeMarkdown: string;

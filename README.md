@@ -30,11 +30,13 @@ A fail-closed, draft-first Firebase application that inspects one eligible Gmail
 ```bash
 npm --prefix functions ci
 npm --prefix functions run lint
+npm --prefix functions run format:check
 npm --prefix functions run typecheck
 npm --prefix functions test
 npm --prefix functions run build
 npm --prefix admin ci
 npm --prefix admin run lint
+npm --prefix admin run format:check
 npm --prefix admin run typecheck
 npm --prefix admin test
 npm --prefix admin run build
@@ -58,7 +60,7 @@ export GMAIL_CLIENT_SECRET='...'
 npm --prefix functions run authorize:gmail
 ```
 
-The loopback authorization flow validates `state`, uses PKCE when supported, requests offline access and consent, and prints the refresh token only once for the operator to copy to Secret Manager. Never put tokens into a file tracked by Git or paste them into logs.
+The loopback authorization flow validates `state`, uses PKCE, requests offline access and consent, and pipes the refresh token directly to `gcloud secrets versions add`. It never prints the token or writes it to a tracked file. Set `GCP_PROJECT_ID` if not using the repository default. Create the Gmail secret before running the script, and ensure the local `gcloud` identity may add a version to that one secret.
 
 Store Gmail credentials for deployed functions:
 

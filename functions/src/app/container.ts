@@ -3,7 +3,6 @@ import { FirestoreStateRepository } from '../adapters/firestoreStateRepository';
 import { GoogleGmailGateway } from '../adapters/googleGmailGateway';
 import { GoogleGeminiGateway } from '../adapters/googleGeminiGateway';
 import { SecretManagerKeyManager } from '../adapters/secretManagerKeyManager';
-import { FailClosedGmailGateway } from '../adapters/failClosedGmailGateway';
 import { FailClosedGeminiGateway } from '../adapters/failClosedGeminiGateway';
 import { FailClosedKeyManager } from '../adapters/failClosedKeyManager';
 import { AdminService } from './adminService';
@@ -21,26 +20,34 @@ const env = (key: string): string => {
 const runtime = readRuntimeFlags();
 const state = new FirestoreStateRepository();
 
-const keyManager = runtime.externalApisEnabled
-  ? new SecretManagerKeyManager(env('GCLOUD_PROJECT'), runtime.geminiSecretName, runtime.geminiModel)
+const projectId =
+  process.env.GCLOUD_PROJECT ?? JSON.parse(process.env.FIREBASE_CONFIG ?? '{}').projectId ?? '';
+const keyManager = projectId
+  ? new SecretManagerKeyManager(projectId, runtime.geminiSecretName)
   : new FailClosedKeyManager();
 
-const gmail = runtime.externalApisEnabled
-  ? new GoogleGmailGateway({
-      clientId: env('GMAIL_CLIENT_ID'),
-      clientSecret: env('GMAIL_CLIENT_SECRET'),
-      refreshToken: env('GMAIL_REFRESH_TOKEN'),
-      redirectUri: process.env.GMAIL_REDIRECT_URI ?? 'http://127.0.0.1:8089/oauth2callback',
-      userId: runtime.gmailUserId
-    })
-  : new FailClosedGmailGateway();
+const buildProcessor = (): EmailProcessor => {
+  const gmail = new GoogleGmailGateway({
+    clientId: env('GMAIL_CLIENT_ID'),
+    clientSecret: env('GMAIL_CLIENT_SECRET'),
+    refreshToken: env('GMAIL_REFRESH_TOKEN'),
+    redirectUri: process.env.GMAIL_REDIRECT_URI ?? 'http://127.0.0.1:8089/oauth2callback',
+    userId: runtime.gmailUserId,
+  });
 
-const gemini = runtime.externalApisEnabled ? new GoogleGeminiGateway(keyManager, runtime.geminiModel) : new FailClosedGeminiGateway();
+  const gemini =
+    projectId && keyManager instanceof SecretManagerKeyManager
+      ? new GoogleGeminiGateway(keyManager)
+      : new FailClosedGeminiGateway();
+  return new EmailProcessor({ state, gmail, gemini, clock: systemClock });
+};
 
 export const container = {
   region: APP_REGION,
   state,
   keyManager,
   adminService: new AdminService(state, keyManager),
-  processor: new EmailProcessor({ state, gmail, gemini, clock: systemClock })
+  processor: {
+    run: async (owner: string) => buildProcessor().run(owner),
+  },
 };
