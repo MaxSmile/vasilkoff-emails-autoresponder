@@ -1,0 +1,10 @@
+functions/node_modules
+functions/test
+functions/src
+admin/node_modules
+admin/src
+admin/test
+**/*.map
+README.md
+SPEC.md
+

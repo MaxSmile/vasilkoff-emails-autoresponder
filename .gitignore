@@ -1,0 +1,11 @@
+node_modules/
+dist/
+lib/
+.firebase/
+*.log
+.env
+.env.*
+!.env.example
+functions/.runtimeconfig.json
+admin/.env.example
+
