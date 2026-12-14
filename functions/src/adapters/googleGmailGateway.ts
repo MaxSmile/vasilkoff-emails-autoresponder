@@ -55,10 +55,10 @@ const decodeBody = (payload: gmail_v1.Schema$MessagePart | undefined): string =>
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p\s*>/gi, '\n\n')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>');
+    .replace(/&(nbsp|amp|lt|gt);/gi, (_match, entity: string) => {
+      const values: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>' };
+      return values[entity.toLowerCase()] ?? _match;
+    });
 };
 
 const toMessageLite = (message: gmail_v1.Schema$Message): GmailMessageLite => ({
